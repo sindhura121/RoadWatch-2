@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoadWatch – Smart Road Safety</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">Road<span>Watch</span></div>
+    <div class="auth-tagline">SMART ROAD SAFETY PLATFORM</div>
+    <div id="login-form">
+      <h2>Sign In</h2>
+      <div class="form-group"><label>Email</label><input type="email" id="login-email" value="driver@roadwatch.com"/></div>
+      <div class="form-group"><label>Password</label><input type="password" id="login-password" value="driver123"/></div>
+      <button class="auth-submit-btn" id="login-btn">Sign In</button>
+      <p class="auth-toggle">No account? <a id="show-register">Register here</a></p>
+      <p class="auth-toggle" style="margin-top:8px;font-size:11px;opacity:.7">Demo: driver@roadwatch.com / driver123<br>Admin: admin@roadwatch.com / admin123</p>
+    </div>
+    <div id="register-form" class="hidden">
+      <h2>Create Account</h2>
+      <div class="form-group"><label>Full Name</label><input type="text" id="reg-name" placeholder="Your name"/></div>
+      <div class="form-group"><label>Email</label><input type="email" id="reg-email" placeholder="you@example.com"/></div>
+      <div class="form-group"><label>Password</label><input type="password" id="reg-password" placeholder="Min. 6 chars"/></div>
+      <div class="form-group">
+        <label>Role</label>
+        <select id="reg-role">
+          <option value="driver">Driver (Citizen Reporter)</option>
+          <option value="admin">Admin (Municipal Officer)</option>
+        </select>
+      </div>
+      <button class="auth-submit-btn" id="register-btn">Create Account</button>
+      <p class="auth-toggle">Already registered? <a id="show-login">Sign in</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app-screen" class="hidden">
+
+  <!-- Header -->
+  <div id="header">
+    <div class="logo">Road<span>Watch</span></div>
+    <div class="user-badge">
+      <b id="user-name">User</b> &nbsp;|&nbsp;
+      <span id="user-role">DRIVER</span> &nbsp;|&nbsp;
+      <span id="trust-score">Trust: 50</span>
+    </div>
+    <div class="legend">
+      <div class="leg"><div class="leg-dot" style="background:#22c55e"></div> Safe 0–30</div>
+      <div class="leg"><div class="leg-dot" style="background:#eab308"></div> Caution 31–60</div>
+      <div class="leg"><div class="leg-dot" style="background:#ef4444"></div> Danger 61–100</div>
+    </div>
+    <div class="header-spacer"></div>
+    <button id="route-btn" class="header-btn">🗺️ Routes</button>
+    <button id="report-btn" class="header-btn">🚨 Report Issue</button>
+    <button id="admin-btn" class="header-btn hidden">⚙️ Admin</button>
+    <button id="logout-btn" class="header-btn">Sign Out</button>
+  </div>
+
+  <!-- Alert Banner -->
+  <div id="alert-banner"></div>
+
+  <!-- Map -->
+  <div id="map"></div>
+
+  <!-- NAVIGATION PANEL (Feature 4 & 5) -->
+  <div id="nav-panel">
+    <div class="nav-header">
+      <div class="nav-title">
+        <span style="font-size:22px">🧭</span>
+        <div>
+          <div style="font-size:10px;color:var(--text2);letter-spacing:1px">NAVIGATING</div>
+          <div id="nav-route-name" style="font-size:14px;font-weight:700">Route</div>
+        </div>
+      </div>
+      <button id="stop-nav-btn" class="stop-nav-btn">■ Stop</button>
+    </div>
+
+    <!-- Current road status -->
+    <div class="nav-safety-row">
+      <span style="font-size:11px;color:var(--text2)">Current road:</span>
+      <span id="nav-road-safety"><span style="color:#22c55e">🟢 No hazards</span></span>
+    </div>
+
+    <!-- Turn instruction -->
+    <div class="nav-instruction-box">
+      <div id="nav-instruction" class="nav-instruction">Calculating route…</div>
+      <div id="nav-distance" class="nav-distance"></div>
+    </div>
+
+    <div id="nav-progress" class="nav-progress">Step 1 of 1</div>
+
+    <!-- Hazard alert box (Feature 5) -->
+    <div id="nav-alert-box" class="nav-alert-box">
+      <span style="font-size:18px">⚠️</span>
+      <span id="nav-alert-text">Hazard detected ahead!</span>
+    </div>
+
+    <div class="nav-tip">📡 GPS active — keep screen on while navigating.</div>
+  </div>
+
+  <!-- REPORT MODAL -->
+  <div id="report-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🚨 Report Road Issue</h2>
+        <button class="modal-close" id="close-report-modal">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Issue Type</label>
+        <select id="report-type">
+          <option value="pothole">🕳️ Pothole</option>
+          <option value="crack">⚡ Road Crack</option>
+          <option value="uneven">〰️ Uneven Surface</option>
+          <option value="flooding">💧 Water Flooding</option>
+          <option value="pole">🚧 Fallen Pole / Electric Pole</option>
+          <option value="debris">🪨 Debris / Rocks on Road</option>
+          <option value="tree">🌳 Fallen Tree / Branch</option>
+          <option value="accident">🚗 Accident / Vehicle Breakdown</option>
+          <option value="construction">🏗️ Construction Blockage</option>
+          <option value="animal">🐄 Animal on Road</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Severity</label>
+        <select id="report-severity">
+          <option value="low">Low – Minor inconvenience</option>
+          <option value="medium" selected>Medium – Noticeable hazard</option>
+          <option value="high">High – Dangerous / urgent</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Location (Lat / Lng)</label>
+        <div class="coords-row">
+          <div class="form-group"><input type="number" id="report-lat" placeholder="Latitude" step="any"/></div>
+          <div class="form-group"><input type="number" id="report-lng" placeholder="Longitude" step="any"/></div>
+          <button class="btn-blue" id="use-gps-btn" style="margin-bottom:14px">📍 GPS</button>
+        </div>
+        <small style="color:var(--text2);font-size:11px">Or click anywhere on the map to set location</small>
+      </div>
+      <div class="form-group">
+        <label>Description (Optional)</label>
+        <textarea id="report-desc" rows="3" placeholder="Describe the issue briefly…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Photo (Optional)</label>
+        <input type="file" id="report-photo" accept="image/*"/>
+      </div>
+      <button id="submit-report-btn" class="auth-submit-btn" style="background:var(--red)">Submit Report</button>
+    </div>
+  </div>
+
+  <!-- ROUTE PANEL (Feature 2 – address search + Feature 3 – zones) -->
+  <div id="route-panel" class="side-panel">
+    <div class="panel-header">
+      <h2>🗺️ Safe Route Finder</h2>
+      <button class="panel-close" id="close-route-panel">✕</button>
+    </div>
+    <div class="panel-body">
+      <p style="font-size:12px;color:var(--text2);margin-bottom:14px">
+        Type any place name or address. RoadWatch finds it on the map and recommends the safest route.
+      </p>
+
+      <!-- Feature 2: Address search fields -->
+      <div class="form-group">
+        <label>📍 From (Start Address)</label>
+        <input type="text" id="from-address" placeholder="e.g. Connaught Place, New Delhi"/>
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>🏁 To (Destination Address)</label>
+        <input type="text" id="to-address" placeholder="e.g. India Gate, New Delhi"/>
+      </div>
+
+      <button class="find-btn" id="find-route-btn">🔍 Find Safest Route</button>
+
+      <!-- Feature 3: Zone legend -->
+      <div class="zone-legend">
+        <div class="zone-leg-item safe">🟢 Safe Zone (score 0–30)</div>
+        <div class="zone-leg-item danger">🔴 Danger Zone (score 61–100)</div>
+        <div class="zone-leg-item caution">🟡 Caution (score 31–60)</div>
+      </div>
+
+      <div id="route-results"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="admin-panel" class="side-panel">
+    <div class="panel-header">
+      <h2>⚙️ Admin Dashboard</h2>
+      <button class="panel-close" id="close-admin-panel">✕</button>
+    </div>
+    <div class="panel-body">
+      <p style="font-size:12px;color:var(--text2);margin-bottom:8px">
+        Confirm or dismiss reports. Mark segments <b>Resolved</b> to remove them from the map instantly.
+      </p>
+      <div id="admin-report-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
